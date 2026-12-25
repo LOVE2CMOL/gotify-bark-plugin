@@ -41,15 +41,15 @@ mkdir -p "$OUT_DIR"
 # --- Go 工具链 ---------------------------------------------------------------
 GO_BIN="${GO_BIN:-go}"
 if ! command -v "$GO_BIN" >/dev/null 2>&1; then
-  echo "找不到 go 命令，请先安装 Go（gotify v3.1.1 使用 go1.26.0）。" >&2
+  echo "找不到 go 命令，请先安装 Go（gotify v3.2.0 使用 go1.27.4）。" >&2
   exit 1
 fi
 
-# gotify v3.1.1 由 go1.26.0 编译；Go 版本不同，包指纹必然对不上。
-WANT_GO="${WANT_GO:-go1.26.0}"
+# gotify v3.2.0 由 go1.27.4 编译；Go 版本不同，包指纹必然对不上。
+WANT_GO="${WANT_GO:-go1.27.4}"
 HAVE_GO="$("$GO_BIN" env GOVERSION 2>/dev/null || echo unknown)"
 if [ "$HAVE_GO" != "$WANT_GO" ]; then
-  echo "警告：当前工具链是 $HAVE_GO，官方 gotify v3.1.1 用的是 $WANT_GO。"
+  echo "警告：当前工具链是 $HAVE_GO，官方 gotify v3.2.0 用的是 $WANT_GO。"
   echo "      版本不一致时插件将无法加载。可尝试 GOTOOLCHAIN=$WANT_GO 重新执行。"
 fi
 

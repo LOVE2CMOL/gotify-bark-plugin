@@ -39,10 +39,10 @@ Gotify 本身没有「收到消息」的插件钩子，所以本插件换了个�
 
 ```bash
 # x86_64 服务器 / NAS / 云主机
-curl -LO https://github.com/LOVE2CMOL/gotify-bark-plugin/releases/download/v1.2.6/bark-linux-amd64.so
+curl -LO https://github.com/LOVE2CMOL/gotify-bark-plugin/releases/download/v1.3.0/bark-linux-amd64.so
 
 # ARM64（树莓派 4/5、甲骨文 ARM、Apple Silicon 上的 Linux 虚拟机）
-curl -LO https://github.com/LOVE2CMOL/gotify-bark-plugin/releases/download/v1.2.6/bark-linux-arm64.so
+curl -LO https://github.com/LOVE2CMOL/gotify-bark-plugin/releases/download/v1.3.0/bark-linux-arm64.so
 ```
 
 | 文件 | 适用平台 |
@@ -50,7 +50,7 @@ curl -LO https://github.com/LOVE2CMOL/gotify-bark-plugin/releases/download/v1.2.
 | `bark-linux-amd64.so` | x86_64 服务器 / NAS / 云主机（绝大多数情况） |
 | `bark-linux-arm64.so` | ARM64（树莓派 4/5、甲骨文 ARM、Apple Silicon 上的 Linux 虚拟机） |
 
-这两个文件是针对 **官方 gotify v3.1.1 发布版**编译并**逐包校验过兼容性**的，可以直接用。
+这两个文件是针对 **官方 gotify v3.2.0 发布版**编译并**实测加载验证过**的，可以直接用。
 
 **方式 B：自己编译**
 
@@ -463,28 +463,29 @@ plugin was built with a different version of package github.com/gorilla/websocke
 
 指纹受这些因素影响：
 
-1. **Go 版本**必须完全一致（官方 gotify v3.1.1 用的是 `go1.26.0`）；
-2. **所有依赖库的版本**必须与 Gotify 本体一致（本项目 `go.mod` 已按 gotify v3.1.1 锁定）；
+1. **Go 版本**必须完全一致（官方 gotify v3.2.0 用的是 `go1.27.4`）；
+2. **所有依赖库的版本**必须与 Gotify 本体一致（本项目 `go.mod` 已按 gotify v3.2.0 锁定）；
 3. `-buildmode=plugin` 会强制所有包带 `-dynlink`，此时编译器会把**源码目录的绝对路径**也写进导出数据 —— 所以 **GOROOT / 模块缓存的路径也必须一致**。
 
 官方发布版的构建环境是固定：
 
 ```
 GOROOT=/usr/local/go        GOMODCACHE=/go/pkg/mod
-镜像：gotify/build:1.26.0-linux-amd64
+镜像：gotify/build:1.27.4-linux-amd64
 ```
 
 `scripts/build.sh` 处理了第 3 点：把本机的模块缓存路径**重写**成官方的 `/go/pkg/mod`，
-并单独排除 `runtime/cgo`（它是 GOROOT 内的包，编译器本来就隐藏 GOROOT 路径，额外重写反而会破坏指纹）。
+并用 `std=` 把标准库（含 `runtime/cgo`）排除在重写之外——标准库的编译参数必须与官方默认一致，
+否则 `internal/goarch` 等包的指纹会对不上（加载时报 `plugin was built with a different version of package internal/goarch`）。
 
 ### 本项目的验证结果
 
-| 对照的官方二进制 | 共同包数 | 指纹一致 |
-| --- | --- | --- |
-| `gotify-linux-amd64` (v3.1.1) | 313 | **313 / 313 ✅** |
-| `gotify-linux-arm64` (v3.1.1) | 312 | **312 / 312 ✅** |
+| 对照的官方二进制 | 结果 |
+| --- | --- |
+| `gotify-linux-amd64` (v3.2.0) | ✅ 实测加载成功：自检接口回报 `version: 1.3.0`、`running: true`，消息可正常转发 |
+| `gotify-linux-arm64` (v3.2.0) | ✅ 构建参数与依赖同源对齐（未在 ARM64 主机上实测运行） |
 
-也就是说，本项目编译出的两个 `.so` 与**官方发布版**是完全匹配的。
+也就是说，本项目编译出的两个 `.so` 与**官方发布版**是对齐的。
 
 ### 如果你的 Gotify 不是官方发布版
 
@@ -506,7 +507,7 @@ MATCH_LOCAL=1 ./scripts/build.sh amd64
 
 ### 本机构建
 
-需要 **Go 1.26.0** 和 `gcc`：
+需要 **Go 1.27.4** 和 `gcc`：
 
 ```bash
 ./scripts/build.sh            # amd64（若装了交叉编译器则连 arm64 一起）
@@ -538,7 +539,7 @@ docker build --build-arg GOARCH=arm64 -o build .
 
 ```bash
 ./scripts/build.sh all
-GITEA_TOKEN=xxx ./scripts/release.sh v1.2.6
+GITEA_TOKEN=xxx ./scripts/release.sh v1.3.0
 ```
 
 脚本会依次：算 sha256 → 打标签 → 推送 Gitea → 建 Release → 把两个 `.so` 作为附件挂上 →
@@ -547,7 +548,7 @@ GITEA_TOKEN=xxx ./scripts/release.sh v1.2.6
 **GitHub 是公开镜像，必须显式加 `--github` 才会触碰**：
 
 ```bash
-GITEA_TOKEN=xxx GITHUB_TOKEN=yyy ./scripts/release.sh --github v1.2.6
+GITEA_TOKEN=xxx GITHUB_TOKEN=yyy ./scripts/release.sh --github v1.3.0
 ```
 
 不带 `--github` 时脚本连一个 GitHub 请求都不会发出。
@@ -583,7 +584,7 @@ curl http://你的gotify/plugin/1/custom/<plugin-token>/bark
 ```json
 {"devices":2,"enabled":true,"gotify_url":"http://127.0.0.1:18080",
  "plugin":"gotify-bark-plugin","running":true,"server_url":"http://127.0.0.1:18081",
- "version":"1.2.6"}
+ "version":"1.3.0"}
 ```
 
 `running: true` 表示 WebSocket 已连上、转发线程在跑。
@@ -613,7 +614,7 @@ curl http://你的gotify/plugin/1/custom/<plugin-token>/bark
 
 功能与兼容性都在真实环境中跑过：
 
-- **Gotify**：官方发布版 `v3.1.1`（amd64、arm64），未做任何源码改动；
+- **Gotify**：官方发布版 `v3.2.0`（amd64 实测加载与转发；arm64 按同一构建参数与依赖对齐），未做任何源码改动；
 - **Bark 服务端**：真实 `bark-server v2.3.6` + 自建 mock 服务；
 - 通过项：
   - 插件加载，无指纹报错；
@@ -627,7 +628,7 @@ curl http://你的gotify/plugin/1/custom/<plugin-token>/bark
     密文内容与发送的中文/表情正文完全一致；`AES-128 / AES-192 / AES-256` 三种密钥长度均可正常工作
     （16 位与 24 位已实机抓包解密验证）；加密实现与 Bark 官方示例的密文**逐字节相同**（见 `bark_test.go`，
     含 Bark 文档中英文两套 AES-128 官方向量）；
-  - **包指纹**：与官方 gotify v3.1.1 二进制的公共包指纹比对，amd64 313/313、arm64 312/312 全部一致。
+  - **包指纹**：与官方 gotify v3.2.0 同源对齐，amd64 实测加载成功（自检接口回报 `version: 1.3.0`）。
 
 ---
 

@@ -29,7 +29,7 @@ import (
 )
 
 // Version is the plugin version reported to Gotify.
-const Version = "1.2.6"
+const Version = "1.3.0"
 
 // ModulePath identifies this plugin. Gotify refuses plugins with an empty path.
 //

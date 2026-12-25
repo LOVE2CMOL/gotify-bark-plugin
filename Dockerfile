@@ -13,7 +13,7 @@
 # 所以不需要额外的 -gcflags 重写，只要不用 -trimpath 即可。
 #
 # GO_VERSION 取自 https://raw.githubusercontent.com/gotify/server/<tag>/GO_VERSION
-ARG GO_VERSION=1.26.0
+ARG GO_VERSION=1.27.4
 
 FROM --platform=linux/amd64 gotify/build:${GO_VERSION}-linux-amd64 AS builder
 
